@@ -1,0 +1,59 @@
+schema_version: 1
+
+project:
+  name: example-project
+  description: Single-run autoresearch experiment configuration
+
+source:
+  type: git
+  repo_url: git@github.com:example/project.git
+  default_branch: main
+
+workspace:
+  checkout_strategy: clone
+  editable_paths:
+    - src/**
+    - configs/**
+  protected_paths:
+    - data/**
+    - scripts/eval/**
+    - README.md
+  root_dir: workspace
+  artifact_dir: artifacts
+  loop_venv:
+    path: .autoresearch/loop-venv
+
+prepare:
+  commands:
+    - ./scripts/setup.sh
+  required: true
+
+runner:
+  command: python run_experiment.py --output artifacts/result.json --log-file artifacts/run.log
+  working_dir: .
+  timeout_sec: 600
+  runtime: docker
+  environment: {}
+  docker:
+    image: python:3.12-slim
+    mount_path: /workspace
+    mount_workspace: true
+    use_host_user: true
+    run_args: []
+    environment: {}
+
+evaluation:
+  mode: json_file
+  result_file: artifacts/result.json
+  primary_metric:
+    name: validation_loss
+    direction: minimize
+
+policy:
+  baseline_required: true
+  keep_rule: improve_primary_metric
+  retry_on_crash: 1
+  max_consecutive_failures: 5
+  max_consecutive_noops: 3
+  reset_on_discard: true
+  commit_on_keep: true
